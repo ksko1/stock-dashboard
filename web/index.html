@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>국내 주식 포트폴리오 대시보드</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #111827;
+      --up: #dc2626;
+      --down: #2563eb;
+      --flat: #4b5563;
+      --chip-bg: #eef2ff;
+      --chip-text: #3730a3;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 18px 56px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .header-sub {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: #f9fafb; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: #1f2937; }
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    .btn-danger {
+      color: #b91c1c;
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    .btn-danger:hover { background: #fee2e2; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .summary-label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .summary-value {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .form-card {
+      margin-bottom: 20px;
+    }
+
+    .form-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 12px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    @media (max-width: 760px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .field input:focus {
+      border-color: #6366f1;
+    }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .chip {
+      border: none;
+      background: var(--chip-bg);
+      color: var(--chip-text);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip:hover { filter: brightness(0.95); }
+
+    .status-msg {
+      margin-top: 10px;
+      font-size: 13px;
+      min-height: 20px;
+    }
+    .status-error { color: #b91c1c; }
+    .status-ok { color: #047857; }
+
+    .table-card {
+      padding: 0;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+
+    th, td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+    th:last-child, td:last-child { text-align: center; }
+
+    th {
+      background: #f9fafb;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .stock-name {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .stock-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #f3f4f6;
+      color: #374151;
+      margin-left: 4px;
+    }
+
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+    .flat { color: var(--flat); }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>국내 주식 포트폴리오</h1>
+        <div class="header-sub" id="fetchedAt">조회 대기 중...</div>
+      </div>
+      <div class="header-actions">
+        <label style="font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; cursor: pointer;">
+          <input type="checkbox" id="autoRefresh" />
+          30초 자동 새로고침
+        </label>
+        <button class="btn" id="refreshBtn" type="button">현재가 새로고침</button>
+      </div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="card">
+        <div class="summary-label">총 매수금액</div>
+        <div class="summary-value" id="totalBuy">-</div>
+      </div>
+      <div class="card">
+        <div class="summary-label">총 평가금액</div>
+        <div class="summary-value" id="totalEval">-</div>
+      </div>
+      <div class="card">
+        <div class="summary-label">총 평가손익</div>
+        <div class="summary-value" id="totalProfit">-</div>
+      </div>
+      <div class="card">
+        <div class="summary-label">총 수익률</div>
+        <div class="summary-value" id="totalRate">-</div>
+      </div>
+    </div>
+
+    <div class="card form-card">
+      <h2 class="form-title">보유 주식 등록 / 수정</h2>
+      <form id="stockForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="code">종목코드 (6자리)</label>
+            <input id="code" name="code" type="text" maxlength="6" placeholder="예: 005930" required />
+          </div>
+          <div class="field">
+            <label for="quantity">보유 수량 (주)</label>
+            <input id="quantity" name="quantity" type="number" min="1" placeholder="예: 10" required />
+          </div>
+          <div class="field">
+            <label for="avgPrice">평균 매수가 (원, 선택)</label>
+            <input id="avgPrice" name="avgPrice" type="number" min="0" placeholder="0 입력 시 수익률 제외" />
+          </div>
+          <button class="btn btn-primary" type="submit" id="submitBtn">등록 / 수정</button>
+        </div>
+      </form>
+      <div class="quick-chips">
+        <span>빠른 입력:</span>
+        <button class="chip" type="button" data-code="005930">삼성전자 (005930)</button>
+        <button class="chip" type="button" data-code="000660">SK하이닉스 (000660)</button>
+        <button class="chip" type="button" data-code="035420">NAVER (035420)</button>
+        <button class="chip" type="button" data-code="035720">카카오 (035720)</button>
+        <button class="chip" type="button" data-code="069500">KODEX 200 (069500)</button>
+      </div>
+      <div class="status-msg" id="statusMsg"></div>
+    </div>
+
+    <div class="card table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>종목</th>
+            <th>현재가</th>
+            <th>전일대비</th>
+            <th>보유수량</th>
+            <th>평균매수가</th>
+            <th>평가금액</th>
+            <th>평가손익</th>
+            <th>관리</th>
+          </tr>
+        </thead>
+        <tbody id="holdingsBody">
+          <tr><td colspan="8" class="empty-state">불러오는 중...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const wonFmt = new Intl.NumberFormat("ko-KR");
+    const form = document.getElementById("stockForm");
+    const codeInput = document.getElementById("code");
+    const qtyInput = document.getElementById("quantity");
+    const avgInput = document.getElementById("avgPrice");
+    const statusMsg = document.getElementById("statusMsg");
+    const holdingsBody = document.getElementById("holdingsBody");
+    const autoRefreshCheckbox = document.getElementById("autoRefresh");
+    let refreshTimer = null;
+
+    function formatWon(value) {
+      return `${wonFmt.format(value)}원`;
+    }
+
+    function formatSignedWon(value) {
+      const sign = value > 0 ? "+" : "";
+      return `${sign}${wonFmt.format(value)}원`;
+    }
+
+    function formatRate(value) {
+      const sign = value > 0 ? "+" : "";
+      return `${sign}${value.toFixed(2)}%`;
+    }
+
+    function trendClass(value) {
+      if (value > 0) return "up";
+      if (value < 0) return "down";
+      return "flat";
+    }
+
+    function setStatus(message, isError = false) {
+      statusMsg.textContent = message;
+      statusMsg.className = `status-msg ${isError ? "status-error" : "status-ok"}`;
+    }
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch("/api/portfolio");
+        const data = await res.json();
+        renderSummary(data.summary);
+        renderHoldings(data.holdings || []);
+        document.getElementById("fetchedAt").textContent = `마지막 조회: ${data.fetchedAt}`;
+      } catch (err) {
+        setStatus("포트폴리오 조회 중 오류가 발생했습니다.", true);
+      }
+    }
+
+    function renderSummary(summary) {
+      const totalBuyEl = document.getElementById("totalBuy");
+      const totalEvalEl = document.getElementById("totalEval");
+      const totalProfitEl = document.getElementById("totalProfit");
+      const totalRateEl = document.getElementById("totalRate");
+
+      totalEvalEl.textContent = formatWon(summary.totalEvalAmount || 0);
+
+      if ((summary.totalBuyAmount || 0) > 0) {
+        totalBuyEl.textContent = formatWon(summary.totalBuyAmount);
+        totalProfitEl.textContent = formatSignedWon(summary.totalProfitLoss);
+        totalProfitEl.className = `summary-value ${trendClass(summary.totalProfitLoss)}`;
+        totalRateEl.textContent = formatRate(summary.totalProfitRate);
+        totalRateEl.className = `summary-value ${trendClass(summary.totalProfitRate)}`;
+      } else {
+        totalBuyEl.textContent = "-";
+        totalProfitEl.textContent = "-";
+        totalProfitEl.className = "summary-value flat";
+        totalRateEl.textContent = "-";
+        totalRateEl.className = "summary-value flat";
+      }
+    }
+
+    function renderHoldings(holdings) {
+      if (holdings.length === 0) {
+        holdingsBody.innerHTML = `
+          <tr>
+            <td colspan="8" class="empty-state">
+              아직 등록된 주식이 없습니다. 위에서 종목코드(예: 005930)와 수량을 입력해 등록해 보세요!
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      holdingsBody.innerHTML = holdings.map((h) => {
+        if (h.quoteError) {
+          return `
+            <tr>
+              <td>
+                <div class="stock-name">${escapeHtml(h.name || h.code)}</div>
+                <div class="stock-meta">${escapeHtml(h.code)}</div>
+              </td>
+              <td colspan="6" style="text-align:left; color:#b91c1c;">시세 조회 실패: ${escapeHtml(h.quoteError)}</td>
+              <td>
+                <button class="btn btn-sm btn-danger" onclick="deleteHolding('${escapeHtml(h.code)}')">삭제</button>
+              </td>
+            </tr>
+          `;
+        }
+
+        const changeCls = trendClass(h.change);
+        const profitCls = h.avgPrice > 0 ? trendClass(h.profitLoss) : "flat";
+        const profitHtml = h.avgPrice > 0
+          ? `<div class="${profitCls}">${formatSignedWon(h.profitLoss)}</div><div class="stock-meta ${profitCls}">${formatRate(h.profitRate)}</div>`
+          : `<span class="flat">-</span>`;
+
+        return `
+          <tr>
+            <td>
+              <div class="stock-name">${escapeHtml(h.name)}</div>
+              <div class="stock-meta">${escapeHtml(h.code)} <span class="badge">${escapeHtml(h.market || "KRX")}</span></div>
+            </td>
+            <td style="font-weight:700;">${formatWon(h.currentPrice)}</td>
+            <td class="${changeCls}">
+              <div>${formatSignedWon(h.change)}</div>
+              <div class="stock-meta ${changeCls}">${formatRate(h.changeRate)}</div>
+            </td>
+            <td>${wonFmt.format(h.quantity)}주</td>
+            <td>${h.avgPrice > 0 ? formatWon(h.avgPrice) : "-"}</td>
+            <td style="font-weight:700;">${formatWon(h.evalAmount)}</td>
+            <td>${profitHtml}</td>
+            <td>
+              <button class="btn btn-sm" onclick="fillForm('${escapeHtml(h.code)}', ${h.quantity}, ${h.avgPrice})">수정</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteHolding('${escapeHtml(h.code)}')">삭제</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function fillForm(code, quantity, avgPrice) {
+      codeInput.value = code;
+      qtyInput.value = quantity;
+      avgInput.value = avgPrice;
+      qtyInput.focus();
+    }
+
+    async function deleteHolding(code) {
+      try {
+        const res = await fetch(`/api/portfolio/${encodeURIComponent(code)}`, { method: "DELETE" });
+        const data = await res.json();
+        if (!res.ok) {
+          setStatus(data.error || "삭제 실패", true);
+          return;
+        }
+        setStatus(`${code} 종목을 삭제했습니다.`);
+        await loadDashboard();
+      } catch (err) {
+        setStatus("삭제 요청 중 오류가 발생했습니다.", true);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const submitBtn = document.getElementById("submitBtn");
+      submitBtn.disabled = true;
+      setStatus("종목 확인 및 등록 중...");
+
+      try {
+        const payload = {
+          code: codeInput.value.trim(),
+          quantity: Number(qtyInput.value),
+          avgPrice: Number(avgInput.value || 0),
+        };
+        const res = await fetch("/api/portfolio", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setStatus(data.error || "등록에 실패했습니다.", true);
+          return;
+        }
+        setStatus(`${data.name} (${data.code}) ${wonFmt.format(data.quantity)}주 저장 완료!`);
+        form.reset();
+        await loadDashboard();
+      } catch (err) {
+        setStatus("서버 요청 중 오류가 발생했습니다.", true);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        codeInput.value = chip.dataset.code;
+        if (!qtyInput.value) qtyInput.focus();
+      });
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", loadDashboard);
+
+    autoRefreshCheckbox.addEventListener("change", () => {
+      if (autoRefreshCheckbox.checked) {
+        refreshTimer = setInterval(loadDashboard, 30000);
+      } else {
+        clearInterval(refreshTimer);
+        refreshTimer = null;
+      }
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>
